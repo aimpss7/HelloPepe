@@ -1,0 +1,46 @@
+name: Publish Hello Pepe gallery
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the public gallery source
+        uses: actions/checkout@v4
+        with:
+          repository: aimpss7/hello-pepe-gallery
+          ref: main
+          path: gallery
+          persist-credentials: false
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare gallery files for the short GitHub address
+        run: |
+          mkdir -p site
+          git -C gallery archive HEAD -- . ':!CNAME' | tar -xf - -C site
+          test -f site/index.html
+          test -f site/catalog.js
+          test ! -f site/CNAME
+      - name: Upload gallery
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy gallery
+        id: deployment
+        uses: actions/deploy-pages@v4
